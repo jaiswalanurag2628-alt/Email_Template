@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SchoolMitra ERP — Email Template Builder & Customizer</title>
+  <!-- Tailwind CSS via CDN (Zero build step required for GitHub Pages) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    /* Custom slim scrollbars for studio panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    #preview-frame-wrapper {
+      transition: max-width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Application Header -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-30 shadow-xs">
+    <!-- Left: Brand & Template Preset Selector -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-800 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+        🎓
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">SchoolMitra Email Studio</h1>
+          <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+            GitHub Pages Ready
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">End-to-End Customizable HTML Email & ERP Key Designer</p>
+      </div>
+
+      <!-- Template Preset Switcher -->
+      <div class="hidden lg:flex items-center gap-1.5 ml-4 pl-4 border-l border-slate-200">
+        <label for="preset-select" class="text-xs font-semibold text-slate-500">Preset:</label>
+        <select id="preset-select" onchange="loadPreset(this.value)" class="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+          <option value="enquiry">1. Admission Enquiry Acknowledgement</option>
+          <option value="registration">2. Registration Confirmation</option>
+          <option value="admission">3. Admission Confirmed & Fee Receipt</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Right: Global Actions (Config JSON, Reset, Copy HTML, Download) -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Mobile Preset Dropdown -->
+      <select id="preset-select-mobile" onchange="loadPreset(this.value)" aria-label="Select template preset" class="lg:hidden text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700">
+        <option value="enquiry">Enquiry Ack</option>
+        <option value="registration">Registration</option>
+        <option value="admission">Admission Confirmed</option>
+      </select>
+
+      <!-- Export / Import JSON -->
+      <button type="button" onclick="exportConfigJSON()" title="Export configuration JSON" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition flex items-center gap-1 cursor-pointer">
+        <span>Export JSON</span>
+      </button>
+      <label title="Import configuration JSON" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition flex items-center gap-1 cursor-pointer">
+        <span>Import JSON</span>
+        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importConfigJSON(event)" />
+      </label>
+
+      <button type="button" onclick="resetToDefault()" title="Reset changes to default" class="px-2.5 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer">
+        Reset
+      </button>
+
+      <!-- Primary CTA: Copy Revised HTML -->
+      <button type="button" id="btn-copy-html" onclick="copyRevisedHTML()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span id="copy-btn-label">Copy Revised HTML</span>
+      </button>
+
+      <!-- Download .html File -->
+      <button type="button" onclick="downloadHTMLFile()" class="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-lg transition flex items-center gap-1 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>.HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Split View -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Visual Editor & ERP Keys -->
+    <aside class="w-full lg:w-[440px] xl:w-[480px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col h-1/2 lg:h-full shrink-0">
+      
+      <!-- Sticky ERP Merge Tag Injector Drawer -->
+      <div class="bg-slate-50 border-b border-slate-200 p-3 shrink-0">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
+            🔑 ERP Merge Keys <span class="font-normal normal-case text-slate-400">(Click to insert into active field or copy)</span>
+          </span>
+          <span id="active-field-indicator" class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+            No field focused
+          </span>
+        </div>
+
+        <!-- Predefined ERP Key Pills -->
+        <div id="erp-keys-container" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1"></div>
+
+        <!-- Custom ERP Key Adder -->
+        <div class="mt-2 flex items-center gap-1.5">
+          <input 
+            type="text" 
+            id="custom-erp-key-input" 
+            placeholder="Add custom key e.g. counselor_name" 
+            class="flex-1 text-xs bg-white border border-slate-300 rounded-md px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono-code"
+            onkeydown="if(event.key==='Enter'){ addCustomErpKey(); }"
+          />
+          <button type="button" onclick="addCustomErpKey()" class="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white rounded-md transition cursor-pointer">
+            + Add Key
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Accordion Sections -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- SECTION 1: Branding & Colors -->
+        <details open class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>🎨 1. School Branding & Theme Colors</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block font-semibold text-slate-600 mb-1">School Name / ERP Tag</label>
+                <input type="text" data-bind="schoolName" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Header Icon/Emoji</label>
+                <input type="text" data-bind="headerIcon" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-center text-base focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">School Logo URL <span class="font-normal text-slate-400">(Optional — replaces emoji if provided)</span></label>
+              <input type="url" data-bind="logoUrl" placeholder="https://example.com/school-logo.png" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Primary Header Color</label>
+                <div class="flex items-center gap-2 border border-slate-300 rounded-lg px-2 py-1.5">
+                  <input type="color" data-bind="primaryColor" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+                  <input type="text" data-bind="primaryColor" class="w-full font-mono-code text-xs uppercase focus:outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Accent / Badge Color</label>
+                <div class="flex items-center gap-2 border border-slate-300 rounded-lg px-2 py-1.5">
+                  <input type="color" data-bind="accentColor" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+                  <input type="text" data-bind="accentColor" class="w-full font-mono-code text-xs uppercase focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 2: Header & Greeting Copy -->
+        <details open class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>✉️ 2. Header Banner & Greeting Content</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Banner Main Heading</label>
+              <input type="text" data-bind="headerTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Salutation Line</label>
+              <input type="text" data-bind="salutation" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Welcome Line</label>
+              <input type="text" data-bind="greetingLine" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Introductory Paragraph</label>
+              <textarea rows="3" data-bind="introParagraph" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 3: Dynamic Status Card Rows -->
+        <details open class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>📋 3. Enquiry / ERP Status Card Rows</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Status Card Title</label>
+              <input type="text" data-bind="statusCardTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="space-y-2" id="status-rows-editor">
+              <!-- Dynamic Status Rows Injected Here -->
+            </div>
+
+            <button type="button" onclick="addStatusRow()" class="w-full py-2 border border-dashed border-blue-400 text-blue-700 hover:bg-blue-50 rounded-lg font-semibold transition cursor-pointer">
+              + Add Status / ERP Field Row
+            </button>
+          </div>
+        </details>
+
+        <!-- SECTION 4: What Happens Next Checklist -->
+        <details class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>📌 4. Next Steps Checklist</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Section Title</label>
+              <input type="text" data-bind="nextStepsTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Section Subtitle</label>
+              <input type="text" data-bind="nextStepsSubtitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="space-y-2" id="checklist-items-editor">
+              <!-- Dynamic Checklist Items Injected Here -->
+            </div>
+
+            <button type="button" onclick="addChecklistItem()" class="w-full py-2 border border-dashed border-emerald-400 text-emerald-700 hover:bg-emerald-50 rounded-lg font-semibold transition cursor-pointer">
+              + Add Checklist Bullet
+            </button>
+          </div>
+        </details>
+
+        <!-- SECTION 5: Optional CTA Button -->
+        <details class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>🔘 5. Action Button (Optional)</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="toggle-cta" onchange="toggleCtaButton(this.checked)" class="rounded text-blue-600 w-4 h-4" />
+              <span>Include Call-To-Action Button in Email</span>
+            </label>
+            <div id="cta-fields" class="space-y-2.5 pt-1">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Button Text</label>
+                <input type="text" data-bind="ctaText" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Button URL / ERP Link Key</label>
+                <input type="text" data-bind="ctaUrl" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono-code focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 6: Assistance Box, Sign-off & Footer -->
+        <details class="group border border-slate-200 rounded-xl bg-white overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 cursor-pointer font-semibold text-xs uppercase tracking-wider text-slate-700 select-none">
+            <span>📞 6. Assistance Box, Sign-off & Disclaimer</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Assistance Box Heading</label>
+              <input type="text" data-bind="assistanceTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Assistance Box Message</label>
+              <textarea rows="3" data-bind="assistanceBody" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Closing Paragraph</label>
+              <textarea rows="2" data-bind="closingParagraph" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Sign-Off Greeting</label>
+                <input type="text" data-bind="signOffGreeting" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Department / Team Name</label>
+                <input type="text" data-bind="signOffTeam" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Footer Automated Warning Title</label>
+              <input type="text" data-bind="footerWarningTitle" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Footer Automated Disclaimer Text</label>
+              <textarea rows="2" data-bind="footerDisclaimer" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+          </div>
+        </details>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Live Visual Preview & Revised HTML Inspector -->
+    <main class="flex-1 flex flex-col bg-slate-200/70 h-1/2 lg:h-full overflow-hidden">
+      
+      <!-- Preview Toolbar -->
+      <div class="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        
+        <!-- Left Tabs: Visual Preview vs Revised HTML Code -->
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+          <button type="button" id="tab-visual" onclick="switchRightTab('visual')" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-xs transition cursor-pointer">
+            👁️ Live Visual Preview
+          </button>
+          <button type="button" id="tab-code" onclick="switchRightTab('code')" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            &lt;/&gt; Revised HTML Code
+          </button>
+        </div>
+
+        <!-- Center/Right Controls: ERP Merge Tag Preview Mode + Device Width -->
+        <div class="flex flex-wrap items-center gap-2">
+          
+          <!-- Merge Tag Preview Mode Toggle -->
+          <div class="inline-flex rounded-lg bg-amber-50 p-1 border border-amber-200" title="Switch between raw ERP merge keys and realistic sample values">
+            <button type="button" id="mode-keys" onclick="setPreviewMode('keys')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500 text-white shadow-xs transition cursor-pointer">
+              Show ERP Keys ({{...}})
+            </button>
+            <button type="button" id="mode-sample" onclick="setPreviewMode('sample')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition cursor-pointer">
+              Sample Parent View
+            </button>
+          </div>
+
+          <!-- Desktop vs Mobile Width Switcher -->
+          <div id="device-toggle-group" class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+            <button type="button" id="view-desktop" onclick="setDeviceWidth('desktop')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-800 shadow-xs transition cursor-pointer">
+              🖥️ 600px
+            </button>
+            <button type="button" id="view-mobile" onclick="setDeviceWidth('mobile')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              📱 375px
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 1: Live Visual Iframe Preview -->
+      <div id="panel-visual" class="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center items-start">
+        <div id="preview-frame-wrapper" class="w-full max-w-[660px] bg-white rounded-2xl shadow-lg border border-slate-300 overflow-hidden">
+          <!-- Simulated Mail Client Header -->
+          <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="text-slate-500 truncate px-2">
+              Subject: <strong id="preview-subject-text" class="text-slate-800">Admission Enquiry Acknowledgement</strong>
+            </div>
+            <span id="preview-mode-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700">
+              ERP Keys Mode
+            </span>
+          </div>
+          <!-- Sandboxed Email Render -->
+          <iframe id="email-preview-iframe" title="Email Preview" class="w-full border-0 block bg-[#f1f5f9]" style="height: 980px;"></iframe>
+        </div>
+      </div>
+
+      <!-- TAB 2: Revised Raw HTML Code Inspector -->
+      <div id="panel-code" class="hidden flex-1 flex-col overflow-hidden p-4">
+        <div class="bg-slate-900 rounded-xl border border-slate-700 flex-1 flex flex-col overflow-hidden shadow-lg">
+          <div class="bg-slate-800 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-200">Revised Email-Safe HTML Output</span>
+              <span class="text-[11px] text-emerald-400 bg-emerald-950/70 border border-emerald-700/50 px-2 py-0.5 rounded">
+                Inline CSS • Table Layout • ERP Ready
+              </span>
+            </div>
+            <button type="button" onclick="copyRevisedHTML()" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-md transition cursor-pointer">
+              Copy Code
+            </button>
+          </div>
+          <textarea 
+            id="raw-html-output" 
+            readonly 
+            spellcheck="false"
+            class="flex-1 w-full bg-slate-950 text-emerald-300 font-mono-code text-xs p-4 focus:outline-none resize-none leading-relaxed"
+          ></textarea>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification (Replaces alert()) -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs sm:text-sm font-medium">
+      <span class="text-emerald-400">✔</span>
+      <span id="toast-text">Action completed!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT PRESETS & SAMPLE DATA FOR ERP MERGE TAGS
+    // =========================================================================
+    const SAMPLE_ERP_VALUES = {
+      student_name: "Aarav Sharma",
+      parent_name: "Mr. Rajesh Sharma",
+      enquiry_no: "ENQ-2026-1042",
+      registration_no: "REG-2026-0891",
+      admission_no: "ADM-2026-0412",
+      class_name: "Grade V",
+      academic_session: "2026–2027",
+      school_name: "St. Xavier's International Academy",
+      school_phone: "+91 98765 43210",
+      school_email: "admissions@stxaviersacademy.edu.in",
+      follow_up_date: "05 Dec 2026",
+      fee_amount: "₹ 18,500",
+      portal_url: "https://erp.schoolmitra.com/portal"
+    };
+
+    const PRESETS = {
+      enquiry: {
+        schoolName: "{{school_name}}",
+        headerIcon: "🎓",
+        logoUrl: "",
+        primaryColor: "#1e3a8a",
+        accentColor: "#2563eb",
+        headerTitle: "Admission Enquiry Acknowledgement",
+        salutation: "Dear {{parent_name}},",
+        greetingLine: "Greetings from {{school_name}}!",
+        introParagraph: "Thank you for choosing our institution for {{student_name}}'s education. We are pleased to inform you that your admission enquiry for {{class_name}} ({{academic_session}}) has been successfully received and registered in our system.",
+        statusCardTitle: "📋 ENQUIRY STATUS",
+        statusRows: [
+          { label: "Enquiry No", value: "{{enquiry_no}}", isBadge: false },
+          { label: "Student Name", value: "{{student_name}}", isBadge: false },
+          { label: "Class Applied", value: "{{class_name}}", isBadge: false },
+          { label: "Status", value: "Received & Under Review", isBadge: true },
+          { label: "Department", value: "Admissions & Counselling", isBadge: false },
+          { label: "Next Action", value: "Awaiting Team Follow-up", isBadge: false }
+        ],
+        nextStepsTitle: "📌 WHAT HAPPENS NEXT?",
+        nextStepsSubtitle: "Our Admissions Team will contact you shortly to assist you with:",
+        checklistItems: [
+          "School Prospectus",
+          "Admission Process & Eligibility",
+          "Fee Structure & Payment Details",
+          "Campus Visit & Interaction Schedule"
+        ],
+        showCta: false,
+        ctaText: "Track Enquiry Status",
+        ctaUrl: "{{portal_url}}",
+        assistanceTitle: "📞 NEED ASSISTANCE?",
+        assistanceBody: "For any queries or additional information, you may reply to this email or visit our school's administrative office during working hours. You can also reach us at {{school_phone}}.",
+        closingParagraph: "Thank you for considering our school for your child's bright future. We look forward to welcoming you and your family to our school community!",
+        signOffGreeting: "Warm Regards,",
+        signOffTeam: "Admissions & Outreach Team",
+        footerWarningTitle: "⚠️ AUTOMATED NOTIFICATION",
+        footerDisclaimer: "This is an automated acknowledgement of your admission enquiry. Please note that this message does not confirm admission or guarantee a seat."
+      },
+      registration: {
+        schoolName: "{{school_name}}",
+        headerIcon: "📝",
+        logoUrl: "",
+        primaryColor: "#0f766e",
+        accentColor: "#0d9488",
+        headerTitle: "Registration Form Confirmation",
+        salutation: "Dear {{parent_name}},",
+        greetingLine: "Warm Greetings from {{school_name}}!",
+        introParagraph: "We are delighted to confirm that the registration form for {{student_name}} applying to {{class_name}} for the academic session {{academic_session}} has been successfully submitted.",
+        statusCardTitle: "📋 REGISTRATION SUMMARY",
+        statusRows: [
+          { label: "Registration No", value: "{{registration_no}}", isBadge: false },
+          { label: "Student Name", value: "{{student_name}}", isBadge: false },
+          { label: "Class Applied", value: "{{class_name}}", isBadge: false },
+          { label: "Status", value: "Registration Verified", isBadge: true },
+          { label: "Interaction Date", value: "{{follow_up_date}}", isBadge: false }
+        ],
+        nextStepsTitle: "📌 DOCUMENTS REQUIRED FOR INTERACTION",
+        nextStepsSubtitle: "Please carry the following documents during your scheduled campus visit:",
+        checklistItems: [
+          "Copy of Student's Birth Certificate",
+          "Previous Class Report Card / Transfer Certificate",
+          "2 Passport Size Photographs of Student & Parents",
+          "Address & Identity Proof of Parent / Guardian"
+        ],
+        showCta: true,
+        ctaText: "Download Registration Slip",
+        ctaUrl: "{{portal_url}}",
+        assistanceTitle: "📞 ADMISSIONS HELPDESK",
+        assistanceBody: "To reschedule your campus interaction or update registration details, please contact our admissions desk at {{school_phone}} or email {{school_email}}.",
+        closingParagraph: "We appreciate your interest in {{school_name}} and look forward to meeting you soon.",
+        signOffGreeting: "Warm Regards,",
+        signOffTeam: "Admissions & Counselling Office",
+        footerWarningTitle: "⚠️ AUTOMATED SYSTEM MESSAGE",
+        footerDisclaimer: "Registration completion qualifies the candidate for interaction/assessment and does not constitute final admission confirmation."
+      },
+      admission: {
+        schoolName: "{{school_name}}",
+        headerIcon: "🎉",
+        logoUrl: "",
+        primaryColor: "#1e40af",
+        accentColor: "#16a34a",
+        headerTitle: "Admission Confirmed — Welcome!",
+        salutation: "Dear {{parent_name}},",
+        greetingLine: "Congratulations & Welcome to {{school_name}}!",
+        introParagraph: "We are thrilled to confirm the admission of {{student_name}} into {{class_name}} for the {{academic_session}} academic year. We are honored to partner with you in nurturing your child's potential.",
+        statusCardTitle: "🎓 OFFICIAL ADMISSION RECORD",
+        statusRows: [
+          { label: "Admission No", value: "{{admission_no}}", isBadge: false },
+          { label: "Student Name", value: "{{student_name}}", isBadge: false },
+          { label: "Enrolled Class", value: "{{class_name}}", isBadge: false },
+          { label: "Admission Status", value: "Confirmed & Enrolled", isBadge: true },
+          { label: "Fee Received", value: "{{fee_amount}}", isBadge: false }
+        ],
+        nextStepsTitle: "📌 ONBOARDING CHECKLIST",
+        nextStepsSubtitle: "Here is what you can complete next via the Parent Portal:",
+        checklistItems: [
+          "Activate your SchoolMitra Parent Portal & Mobile App",
+          "Download Official Fee Receipt & ID Card Form",
+          "Check Uniform, Book List & Transport Route Details",
+          "Note Orientation Day Schedule"
+        ],
+        showCta: true,
+        ctaText: "Open Parent ERP Portal",
+        ctaUrl: "{{portal_url}}",
+        assistanceTitle: "📞 PARENT SUPPORT DESK",
+        assistanceBody: "For assistance with ERP login credentials, transport, or orientation schedules, please reach out to {{school_phone}} or {{school_email}}.",
+        closingParagraph: "Welcome once again to the {{school_name}} family! We wish {{student_name}} a joyful and enriching academic journey ahead.",
+        signOffGreeting: "With Warmest Regards,",
+        signOffTeam: "Principal & Admissions Team",
+        footerWarningTitle: "ℹ️ OFFICIAL ERP CONFIRMATION",
+        footerDisclaimer: "This email serves as an official electronic acknowledgement of admission enrollment generated via SchoolMitra ERP."
+      }
+    };
+
+    const STORAGE_KEY = "schoolmitra_email_builder_v1";
+    const KEYS_STORAGE_KEY = "schoolmitra_custom_erp_keys_v1";
+
+    let defaultErpKeys = [
+      "student_name", "parent_name", "enquiry_no", "registration_no",
+      "admission_no", "class_name", "academic_session", "school_name",
+      "school_phone", "school_email", "follow_up_date", "fee_amount", "portal_url"
+    ];
+
+    let state = JSON.parse(JSON.stringify(PRESETS.enquiry));
+    let previewMode = "keys"; // 'keys' or 'sample'
+    let activeInputElement = null;
+
+    // =========================================================================
+    // 2. INITIALIZATION & STORAGE PERSISTENCE
+    // =========================================================================
+    function initApp() {
+      // Load saved custom keys if any
+      try {
+        const savedKeys = localStorage.getItem(KEYS_STORAGE_KEY);
+        if (savedKeys) {
+          const parsed = JSON.parse(savedKeys);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            defaultErpKeys = parsed;
+          }
+        }
+      } catch (e) { console.warn("Could not read custom keys", e); }
+
+      // Load saved template state if any
+      try {
+        const savedState = localStorage.getItem(STORAGE_KEY);
+        if (savedState) {
+          state = { ...state, ...JSON.parse(savedState) };
+        }
+      } catch (e) { console.warn("Could not read saved template state", e); }
+
+      renderErpKeyPills();
+      syncFormFromState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { console.warn("Storage quota warning", e); }
+    }
+
+    // =========================================================================
+    // 3. ERP MERGE TAG PILLS & CURSOR INSERTION
+    // =========================================================================
+    function renderErpKeyPills() {
+      const container = document.getElementById("erp-keys-container");
+      container.innerHTML = "";
+      defaultErpKeys.forEach(key => {
+        const tag = `{{${key}}}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-2 py-0.5 text-[11px] font-mono-code bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 hover:border-blue-400 rounded shadow-2xs transition cursor-pointer";
+        btn.textContent = tag;
+        btn.title = `Click to insert ${tag} into focused input or copy`;
+        btn.onclick = () => insertOrCopyErpKey(tag);
+        container.appendChild(btn);
+      });
+    }
+
+    function addCustomErpKey() {
+      const input = document.getElementById("custom-erp-key-input");
+      let raw = input.value.trim().replace(/[{}]/g, "").replace(/\s+/g, "_").toLowerCase();
+      if (!raw) {
+        showToast("Enter a valid key name (e.g. counselor_name)");
+        return;
+      }
+      if (!defaultErpKeys.includes(raw)) {
+        defaultErpKeys.push(raw);
+        try {
+          localStorage.setItem(KEYS_STORAGE_KEY, JSON.stringify(defaultErpKeys));
+        } catch (e) {}
+        renderErpKeyPills();
+      }
+      input.value = "";
+      insertOrCopyErpKey(`{{${raw}}}`);
+    }
+
+    // Track whichever text input or textarea the user focuses
+    document.addEventListener("focusin", (e) => {
+      const el = e.target;
+      if ((el.tagName === "INPUT" && el.type === "text" || el.tagName === "TEXTAREA") && !el.readOnly && el.id !== "custom-erp-key-input") {
+        activeInputElement = el;
+        const indicator = document.getElementById("active-field-indicator");
+        indicator.textContent = "Target: " + (el.dataset.bind || el.placeholder || "Active Field");
+        indicator.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800";
+      }
+    });
+
+    function insertOrCopyErpKey(tag) {
+      if (activeInputElement && document.body.contains(activeInputElement)) {
+        const start = activeInputElement.selectionStart || activeInputElement.value.length;
+        const end = activeInputElement.selectionEnd || activeInputElement.value.length;
+        const currentVal = activeInputElement.value;
+        activeInputElement.value = currentVal.substring(0, start) + tag + currentVal.substring(end);
+        activeInputElement.focus();
+        activeInputElement.selectionStart = activeInputElement.selectionEnd = start + tag.length;
+        // Trigger input event so state updates immediately
+        activeInputElement.dispatchEvent(new Event("input", { bubbles: true }));
+        showToast(`Inserted ${tag} into field`);
+      } else {
+        copyTextFallback(tag);
+        showToast(`Copied ${tag} — click any text box first to auto-insert`);
+      }
+    }
+
+    // =========================================================================
+    // 4. TWO-WAY FORM BINDING & DYNAMIC LIST BUILDERS
+    // =========================================================================
+    function syncFormFromState() {
+      document.querySelectorAll("[data-bind]").forEach(el => {
+        const key = el.dataset.bind;
+        if (state[key] !== undefined) {
+          el.value = state[key];
+        }
+      });
+      const ctaCheckbox = document.getElementById("toggle-cta");
+      ctaCheckbox.checked = Boolean(state.showCta);
+      document.getElementById("cta-fields").style.display = state.showCta ? "block" : "none";
+    }
+
+    // Listen for edits on all static bound fields
+    document.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.dataset && el.dataset.bind) {
+        const key = el.dataset.bind;
+        state[key] = el.value;
+        // Sync paired color picker & hex text input
+        document.querySelectorAll(`[data-bind="${key}"]`).forEach(sibling => {
+          if (sibling !== el) sibling.value = el.value;
+        });
+        saveState();
+        updateOutputs();
+      }
+    });
+
+    function toggleCtaButton(checked) {
+      state.showCta = checked;
+      document.getElementById("cta-fields").style.display = checked ? "block" : "none";
+      saveState();
+      updateOutputs();
+    }
+
+    // Dynamic Status Card Rows
+    function renderDynamicLists() {
+      const statusContainer = document.getElementById("status-rows-editor");
+      statusContainer.innerHTML = "";
+
+      state.statusRows.forEach((row, idx) => {
+        const div = document.createElement("div");
+        div.className = "p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2";
+        div.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeAttr(row.label)}" placeholder="Label (e.g. Status)"
+              oninput="updateStatusRow(${idx}, 'label', this.value)"
+              class="w-1/3 bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" value="${escapeAttr(row.value)}" placeholder="Value or {{erp_key}}"
+              oninput="updateStatusRow(${idx}, 'value', this.value)"
+              class="flex-1 bg-white border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="removeStatusRow(${idx})" title="Delete row"
+              class="p-1.5 text-rose-500 hover:bg-rose-100 rounded transition cursor-pointer">✕</button>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" ${row.isBadge ? "checked" : ""} onchange="updateStatusRow(${idx}, 'isBadge', this.checked)" class="rounded text-blue-600" />
+              <span>Highlight value as pill badge</span>
+            </label>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveStatusRow(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 bg-white border border-slate-200 rounded disabled:opacity-40 cursor-pointer">↑</button>
+              <button type="button" onclick="moveStatusRow(${idx}, 1)" ${idx === state.statusRows.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 bg-white border border-slate-200 rounded disabled:opacity-40 cursor-pointer">↓</button>
+            </div>
+          </div>
+        `;
+        statusContainer.appendChild(div);
+      });
+
+      // Dynamic Checklist Items
+      const checklistContainer = document.getElementById("checklist-items-editor");
+      checklistContainer.innerHTML = "";
+
+      state.checklistItems.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "flex items-center gap-2";
+        div.innerHTML = `
+          <span class="text-emerald-600 font-bold">✔</span>
+          <input type="text" value="${escapeAttr(item)}" placeholder="Checklist point..."
+            oninput="updateChecklistItem(${idx}, this.value)"
+            class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="button" onclick="removeChecklistItem(${idx})" title="Remove bullet"
+            class="p-1.5 text-rose-500 hover:bg-rose-100 rounded transition cursor-pointer">✕</button>
+        `;
+        checklistContainer.appendChild(div);
+      });
+    }
+
+    function updateStatusRow(idx, field, val) {
+      state.statusRows[idx][field] = val;
+      saveState();
+      updateOutputs();
+    }
+
+    function addStatusRow() {
+      state.statusRows.push({ label: "Custom Field", value: "{{custom_key}}", isBadge: false });
+      saveState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    function removeStatusRow(idx) {
+      state.statusRows.splice(idx, 1);
+      saveState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    function moveStatusRow(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.statusRows.length) return;
+      const temp = state.statusRows[idx];
+      state.statusRows[idx] = state.statusRows[target];
+      state.statusRows[target] = temp;
+      saveState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    function updateChecklistItem(idx, val) {
+      state.checklistItems[idx] = val;
+      saveState();
+      updateOutputs();
+    }
+
+    function addChecklistItem() {
+      state.checklistItems.push("New checklist point");
+      saveState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    function removeChecklistItem(idx) {
+      state.checklistItems.splice(idx, 1);
+      saveState();
+      renderDynamicLists();
+      updateOutputs();
+    }
+
+    // =========================================================================
+    // 5. EMAIL-CLIENT-SAFE HTML GENERATOR (TABLE + INLINE CSS)
+    // =========================================================================
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHTML(str);
+    }
+
+    function applySampleReplacements(htmlString) {
+      return htmlString.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (match, key) => {
+        return SAMPLE_ERP_VALUES[key] !== undefined ? escapeHTML(SAMPLE_ERP_VALUES[key]) : match;
+      });
+    }
+
+    function generateEmailHTML(useSampleValues = false) {
+      const primary = /^#[0-9A-Fa-f]{6}$/.test(state.primaryColor) ? state.primaryColor : "#1e3a8a";
+      const accent = /^#[0-9A-Fa-f]{6}$/.test(state.accentColor) ? state.accentColor : "#2563eb";
+
+      const logoBlock = state.logoUrl && state.logoUrl.trim().length > 0
+        ? `<img src="${escapeAttr(state.logoUrl.trim())}" alt="School Logo" width="64" height="64" style="display: block; margin: 0 auto 14px auto; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.25);" />`
+        : `<div style="font-size: 36px; line-height: 1; margin-bottom: 12px;">${escapeHTML(state.headerIcon)}</div>`;
+
+      const statusRowsHTML = state.statusRows.map(row => {
+        const valueContent = row.isBadge
+          ? `<span style="background-color: #dbeafe; color: ${primary}; padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; display: inline-block;">${escapeHTML(row.value)}</span>`
+          : `<span style="font-weight: 500; color: #1e293b;">${escapeHTML(row.value)}</span>`;
+
+        return `
+                      <tr>
+                        <td class="status-label" width="145" valign="top" style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #64748b;">${escapeHTML(row.label)}:</td>
+                        <td class="status-value" valign="top" style="padding: 6px 0; font-size: 14px; color: #1e293b;">${valueContent}</td>
+                      </tr>`;
+      }).join("");
+
+      const checklistHTML = state.checklistItems.map(item => `
+                <tr>
+                  <td width="28" valign="top" style="padding: 5px 0; color: #16a34a; font-size: 15px; font-weight: bold;">&#10004;</td>
+                  <td style="padding: 5px 0; font-size: 15px; line-height: 1.5; color: #334155;">${escapeHTML(item)}</td>
+                </tr>`).join("");
+
+      const ctaBlock = state.showCta ? `
+              <!-- Optional Call to Action Button -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
+                <tr>
+                  <td align="center">
+                    <a href="${escapeAttr(state.ctaUrl)}" target="_blank" style="display: inline-block; background-color: ${accent}; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px;">
+                      ${escapeHTML(state.ctaText)}
+                    </a>
+                  </td>
+                </tr>
+              </table>` : "";
+
+      let rawHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHTML(state.headerTitle)}</title>
+  <style>
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+    body { margin: 0; padding: 0; width: 100% !important; background-color: #f1f5f9; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #334155; }
+    @media screen and (max-width: 600px) {
+      .email-container { width: 100% !important; margin: 0 !important; border-radius: 0 !important; }
+      .content-padding { padding: 24px 20px !important; }
+      .header-padding { padding: 32px 20px !important; }
+      .status-label { display: block !important; width: 100% !important; padding-bottom: 2px !important; }
+      .status-value { display: block !important; width: 100% !important; padding-bottom: 12px !important; }
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9;">
+
+  <!-- Outer Email Wrapper -->
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 28px 10px;">
+    <tr>
+      <td align="center">
+
+        <!-- Main Email Container (600px) -->
+        <table role="presentation" class="email-container" width="600" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);">
+
+          <!-- Top Header Banner -->
+          <tr>
+            <td class="header-padding" align="center" style="background: linear-gradient(135deg, ${primary} 0%, ${accent} 100%); background-color: ${primary}; padding: 40px 30px; text-align: center;">
+              ${logoBlock}
+              <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #dbeafe;">
+                ${escapeHTML(state.schoolName)}
+              </p>
+              <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #ffffff; line-height: 1.3;">
+                ${escapeHTML(state.headerTitle)}
+              </h1>
+            </td>
+          </tr>
+
+          <!-- Main Body Content -->
+          <tr>
+            <td class="content-padding" style="padding: 36px 40px;">
+              
+              <p style="margin: 0 0 14px 0; font-size: 16px; font-weight: 600; color: #0f172a;">
+                ${escapeHTML(state.salutation)}
+              </p>
+              <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                <strong>${escapeHTML(state.greetingLine)}</strong>
+              </p>
+              <p style="margin: 0 0 26px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                ${escapeHTML(state.introParagraph)}
+              </p>
+
+              <!-- Enquiry Status Card -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid ${accent}; border-radius: 8px; margin-bottom: 28px;">
+                <tr>
+                  <td style="padding: 20px 24px;">
+                    <p style="margin: 0 0 12px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: ${primary};">
+                      ${escapeHTML(state.statusCardTitle)}
+                    </p>
+                    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">${statusRowsHTML}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- What Happens Next Section -->
+              <h2 style="margin: 0 0 10px 0; font-size: 16px; font-weight: 700; color: #0f172a;">
+                ${escapeHTML(state.nextStepsTitle)}
+              </h2>
+              <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                ${escapeHTML(state.nextStepsSubtitle)}
+              </p>
+
+              <!-- Checklist Table -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 26px;">${checklistHTML}
+              </table>
+              ${ctaBlock}
+
+              <!-- Need Assistance Box -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; margin-bottom: 26px;">
+                <tr>
+                  <td style="padding: 18px 22px;">
+                    <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: #166534;">
+                      ${escapeHTML(state.assistanceTitle)}
+                    </p>
+                    <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #15803d;">
+                      ${escapeHTML(state.assistanceBody)}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Closing & Sign-off -->
+              <p style="margin: 0 0 12px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                ${escapeHTML(state.closingParagraph)}
+              </p>
+
+              <p style="margin: 22px 0 0 0; font-size: 15px; line-height: 1.6; color: #0f172a;">
+                ${escapeHTML(state.signOffGreeting)}<br>
+                <strong>${escapeHTML(state.signOffTeam)}</strong><br>
+                <span style="color: ${accent}; font-weight: 600;">${escapeHTML(state.schoolName)}</span>
+              </p>
+
+            </td>
+          </tr>
+
+          <!-- Footer / Automated Disclaimer -->
+          <tr>
+            <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 40px; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #d97706;">
+                ${escapeHTML(state.footerWarningTitle)}
+              </p>
+              <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #64748b;">
+                ${escapeHTML(state.footerDisclaimer)}
+              </p>
+            </td>
+          </tr>
+
+        </table>
+        <!-- End Main Email Container -->
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>`;
+
+      return useSampleValues ? applySampleReplacements(rawHTML) : rawHTML;
+    }
+
+    // =========================================================================
+    // 6. LIVE PREVIEW RENDERER & WORKSPACE CONTROLS
+    // =========================================================================
+    const iframe = document.getElementById("email-preview-iframe");
+
+    function updateOutputs() {
+      const cleanErpHTML = generateEmailHTML(false);
+      const previewHTML = generateEmailHTML(previewMode === "sample");
+
+      // Update Raw HTML code viewer (always keeps {{erp_keys}} ready for ERP paste)
+      document.getElementById("raw-html-output").value = cleanErpHTML;
+
+      // Update Subject line in simulated mail client bar
+      const subjectDisplay = previewMode === "sample"
+        ? applySampleReplacements(escapeHTML(state.headerTitle))
+        : state.headerTitle;
+      document.getElementById("preview-subject-text").textContent = subjectDisplay;
+
+      // Render into sandboxed iframe
+      iframe.srcdoc = previewHTML;
+    }
+
+    function autoResizeIframe() {
+      try {
+        if (iframe.contentWindow && iframe.contentWindow.document.body) {
+          const height = iframe.contentWindow.document.documentElement.scrollHeight;
+          if (height > 250) {
+            iframe.style.height = height + "px";
+          }
+        }
+      } catch (e) {}
+    }
+
+    iframe.addEventListener("load", () => {
+      autoResizeIframe();
+      setTimeout(autoResizeIframe, 120);
+    });
+
+    function switchRightTab(tab) {
+      const panelVisual = document.getElementById("panel-visual");
+      const panelCode = document.getElementById("panel-code");
+      const tabVisual = document.getElementById("tab-visual");
+      const tabCode = document.getElementById("tab-code");
+      const deviceGroup = document.getElementById("device-toggle-group");
+
+      if (tab === "code") {
+        panelVisual.classList.add("hidden");
+        panelCode.classList.remove("hidden");
+        panelCode.classList.add("flex");
+        deviceGroup.classList.add("hidden");
+
+        tabCode.className = "px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-xs transition cursor-pointer";
+        tabVisual.className = "px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        panelCode.classList.add("hidden");
+        panelCode.classList.remove("flex");
+        panelVisual.classList.remove("hidden");
+        deviceGroup.classList.remove("hidden");
+
+        tabVisual.className = "px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-700 shadow-xs transition cursor-pointer";
+        tabCode.className = "px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        setTimeout(autoResizeIframe, 50);
+      }
+    }
+
+    function setPreviewMode(mode) {
+      previewMode = mode;
+      const btnKeys = document.getElementById("mode-keys");
+      const btnSample = document.getElementById("mode-sample");
+      const badge = document.getElementById("preview-mode-badge");
+
+      if (mode === "sample") {
+        btnSample.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500 text-white shadow-xs transition cursor-pointer";
+        btnKeys.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition cursor-pointer";
+        badge.textContent = "Sample Parent Data";
+        badge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-700";
+      } else {
+        btnKeys.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500 text-white shadow-xs transition cursor-pointer";
+        btnSample.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition cursor-pointer";
+        badge.textContent = "ERP Keys Mode";
+        badge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700";
+      }
+      updateOutputs();
+    }
+
+    function setDeviceWidth(device) {
+      const wrapper = document.getElementById("preview-frame-wrapper");
+      const btnDesktop = document.getElementById("view-desktop");
+      const btnMobile = document.getElementById("view-mobile");
+
+      if (device === "mobile") {
+        wrapper.style.maxWidth = "375px";
+        btnMobile.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-800 shadow-xs transition cursor-pointer";
+        btnDesktop.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        wrapper.style.maxWidth = "660px";
+        btnDesktop.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-slate-800 shadow-xs transition cursor-pointer";
+        btnMobile.className = "px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+      setTimeout(autoResizeIframe, 330);
+    }
+
+    // =========================================================================
+    // 7. PRESETS, EXPORT/IMPORT JSON, COPY & DOWNLOAD
+    // =========================================================================
+    function loadPreset(presetKey) {
+      if (!PRESETS[presetKey]) return;
+      state = JSON.parse(JSON.stringify(PRESETS[presetKey]));
+      document.getElementById("preset-select").value = presetKey;
+      document.getElementById("preset-select-mobile").value = presetKey;
+      saveState();
+      syncFormFromState();
+      renderDynamicLists();
+      updateOutputs();
+      showToast(`Loaded "${state.headerTitle}" preset`);
+    }
+
+    function resetToDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      loadPreset("enquiry");
+      showToast("Reset to default Admission Enquiry template");
+    }
+
+    function copyTextFallback(text) {
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      tempArea.style.position = "fixed";
+      tempArea.style.opacity = "0";
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      tempArea.setSelectionRange(0, 999999);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {}
+      document.body.removeChild(tempArea);
+      return ok;
+    }
+
+    function copyRevisedHTML() {
+      const htmlCode = generateEmailHTML(false);
+      const copied = copyTextFallback(htmlCode);
+      if (copied) {
+        const label = document.getElementById("copy-btn-label");
+        const btn = document.getElementById("btn-copy-html");
+        label.textContent = "Copied!";
+        btn.classList.remove("bg-blue-600", "hover:bg-blue-700");
+        btn.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+        showToast("Revised HTML email code copied to clipboard!");
+
+        setTimeout(() => {
+          label.textContent = "Copy Revised HTML";
+          btn.classList.add("bg-blue-600", "hover:bg-blue-700");
+          btn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
+        }, 2000);
+      } else {
+        showToast("Copy failed — switch to 'Revised HTML Code' tab to copy manually.");
+      }
+    }
+
+    function downloadHTMLFile() {
+      const htmlCode = generateEmailHTML(false);
+      const blob = new Blob([htmlCode], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const slug = state.headerTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "email-template";
+      a.href = url;
+      a.download = `${slug}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${slug}.html`);
+    }
+
+    function exportConfigJSON() {
+      const payload = JSON.stringify({ state, customKeys: defaultErpKeys }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "schoolmitra-email-config.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Exported template configuration JSON");
+    }
+
+    function importConfigJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.state) {
+            state = { ...state, ...parsed.state };
+          }
+          if (Array.isArray(parsed.customKeys)) {
+            defaultErpKeys = parsed.customKeys;
+            localStorage.setItem(KEYS_STORAGE_KEY, JSON.stringify(defaultErpKeys));
+            renderErpKeyPills();
+          }
+          saveState();
+          syncFormFromState();
+          renderDynamicLists();
+          updateOutputs();
+          showToast("Imported configuration JSON successfully!");
+        } catch (err) {
+          showToast("Invalid JSON configuration file.");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      document.getElementById("toast-text").textContent = msg;
+      banner.classList.remove("translate-y-24", "opacity-0");
+      banner.classList.add("translate-y-0", "opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add("translate-y-24", "opacity-0");
+        banner.classList.remove("translate-y-0", "opacity-100");
+      }, 3000);
+    }
+
+    window.addEventListener("load", initApp);
+    window.addEventListener("resize", autoResizeIframe);
+  </script>
+</body>
+</html>
